@@ -951,14 +951,14 @@ class TestBotSpeechGate(unittest.IsolatedAsyncioTestCase):
     ):
         stream = _stream(bot_audio=True)
         gate = _BotSpeechGate(stream, EvalTrace(), deque())
-        before = time.monotonic()
+        before = time.perf_counter()
         stream.rtvi_message_to_event(
             _bot_message("bot-started-speaking")
         )  # the send talks over the bot
         stream.input_sent()
         stream.rtvi_message_to_event(_bot_message("bot-stopped-speaking"))
         stream.rtvi_message_to_event(_bot_message("bot-started-speaking"))  # the reply
-        after = time.monotonic()
+        after = time.perf_counter()
         stale = _BotSegmentTranscriptionFrame(
             text="He had seen sunken,", user_id="", timestamp="", segment_started_at=before
         )
@@ -977,10 +977,10 @@ class TestBotSpeechGate(unittest.IsolatedAsyncioTestCase):
         gate = _BotSpeechGate(stream, EvalTrace(), deque())
         stream.rtvi_message_to_event(_bot_message("bot-started-speaking"))
         stream.input_sent()
-        still_speaking = time.monotonic()
+        still_speaking = time.perf_counter()
         stream.rtvi_message_to_event(_bot_message("bot-stopped-speaking"))
         stream.rtvi_message_to_event(_bot_message("bot-started-speaking"))  # the reply
-        reply = time.monotonic()
+        reply = time.perf_counter()
         stale = _BotSegmentTranscriptionFrame(
             text="She swam past", user_id="", timestamp="", segment_started_at=still_speaking
         )
@@ -998,10 +998,10 @@ class TestBotSpeechGate(unittest.IsolatedAsyncioTestCase):
         # turn began; what the bot says once it speaks again gets through.
         stream = _stream(bot_audio=True)
         gate = _BotSpeechGate(stream, EvalTrace(), deque())
-        before = time.monotonic()
+        before = time.perf_counter()
         stream.observing_boundary()
         stream.rtvi_message_to_event(_bot_message("bot-started-speaking"))  # a presence check
-        after = time.monotonic()
+        after = time.perf_counter()
         stale = _BotSegmentTranscriptionFrame(
             text="Do you have cities in mind?", user_id="", timestamp="", segment_started_at=before
         )
@@ -1016,7 +1016,7 @@ class TestBotSpeechGate(unittest.IsolatedAsyncioTestCase):
         # transcribed; a transcript of earlier audio arriving anyway is kept.
         stream = _stream(bot_audio=True)
         gate = _BotSpeechGate(stream, EvalTrace(), deque())
-        before = time.monotonic()
+        before = time.perf_counter()
         stream.input_sent()
         old = _BotSegmentTranscriptionFrame(
             text="earlier audio", user_id="", timestamp="", segment_started_at=before

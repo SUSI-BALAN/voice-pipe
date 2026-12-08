@@ -145,7 +145,7 @@ def _tag_bot_segments(stt: SegmentedSTTService, starts: "deque[float]") -> None:
     run_stt = stt.run_stt
 
     async def tagged_run_stt(audio: bytes):
-        started_at = starts.popleft() if starts else time.monotonic()
+        started_at = starts.popleft() if starts else time.perf_counter()
         logger.debug(f"bot speech: transcribing a segment ({len(starts)} start(s) left recorded)")
         try:
             async for frame in run_stt(audio):
@@ -204,11 +204,11 @@ class _BotSpeechGate(FrameProcessor):
         await super().process_frame(frame, direction)
         if isinstance(frame, VADUserStartedSpeakingFrame):
             logger.debug(f"bot speech: segment began ({direction.name})")
-            self._segment_started_at = time.monotonic()
+            self._segment_started_at = time.perf_counter()
             self._stream.bot_segment_started()
         elif isinstance(frame, VADUserStoppedSpeakingFrame):
             logger.debug(f"bot speech: segment ended ({direction.name})")
-            self._starts.append(self._segment_started_at or time.monotonic())
+            self._starts.append(self._segment_started_at or time.perf_counter())
             self._segment_started_at = None
             self._stream.bot_segment_ended()
         elif isinstance(frame, _BotSegmentTranscriptionFrame):

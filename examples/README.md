@@ -44,7 +44,7 @@ It is also possible to run the example through a Twilio phone number. You will n
 1. Install and run [ngrok](https://ngrok.com/download).
 
 ```bash
-ngrok http 7860
+ngrok http 7861
 ```
 
 2. Configure your Twilio phone number. One way is to setup a TwiML app and set the request URL to the ngrok URL from step (1). Then, set your phone number to use the new TwiML app.
@@ -52,8 +52,16 @@ ngrok http 7860
 Then, run the example with:
 
 ```bash
-uv run getting-started/06-voice-agent.py -t twilio -x NGROK_HOST_NAME
+uv run python examples/getting-started/06-voice-agent.py --transport twilio --proxy NGROK_HOST_NAME --host 0.0.0.0 --port 7861
 ```
+
+Set the Twilio phone number's incoming voice webhook to `https://NGROK_HOST_NAME/`
+with the HTTP `POST` method. The runner answers with TwiML that opens a
+bidirectional media stream to the bot, and the bot greets each caller in Tamil.
+This example uses Deepgram Nova-3 for Tamil/English speech recognition, Cartesia
+for Tamil speech, and NVIDIA for the conversation. Configure
+`DEEPGRAM_API_KEY`, `CARTESIA_API_KEY`, and `NVIDIA_API_KEY` in `.env` before
+starting it.
 
 ## Directory Structure
 

@@ -610,7 +610,7 @@ class EvalEventStream:
         """The bot reported it started speaking: it is no longer quiet, and its speech now is the turn's."""
         self._bot_quiet.clear()
         if self._talked_over_until == math.inf:
-            self._talked_over_until = time.monotonic()
+            self._talked_over_until = time.perf_counter()
         if self._observing:
             self._observing = False
             self._awaiting_reply = False

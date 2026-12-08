@@ -23,7 +23,8 @@ from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.services.cartesia.tts import CartesiaTTSService
 from pipecat.services.deepgram.stt import DeepgramSTTService
-from pipecat.services.openai.llm import OpenAILLMService
+from pipecat.services.nvidia.llm import NvidiaLLMService
+from pipecat.transcriptions.language import Language
 from pipecat.transports.base_transport import BaseTransport, TransportParams
 from pipecat.transports.daily.transport import DailyParams
 from pipecat.transports.livekit.transport import LiveKitParams
@@ -61,19 +62,32 @@ transport_params = {
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
     logger.info("Starting bot")
 
-    stt = DeepgramSTTService(api_key=os.environ["DEEPGRAM_API_KEY"])
+    stt = DeepgramSTTService(
+        api_key=os.environ["DEEPGRAM_API_KEY"],
+        settings=DeepgramSTTService.Settings(
+            model="nova-3",
+            language="multi",
+            language_hint=["ta", "en"],
+        ),
+    )
 
     tts = CartesiaTTSService(
         api_key=os.environ["CARTESIA_API_KEY"],
         settings=CartesiaTTSService.Settings(
             voice="86e30c1d-714b-4074-a1f2-1cb6b552fb49",
+            language=Language.TA_IN,
         ),
     )
 
-    llm = OpenAILLMService(
-        api_key=os.environ["OPENAI_API_KEY"],
-        settings=OpenAILLMService.Settings(
-            system_instruction="You are a helpful assistant in a voice conversation. Your responses will be spoken aloud, so avoid emojis, bullet points, or other formatting that can't be spoken. Respond to what the user said in a creative, helpful, and brief way.",
+    llm = NvidiaLLMService(
+        api_key=os.environ["NVIDIA_API_KEY"],
+        settings=NvidiaLLMService.Settings(
+            model="nvidia/nemotron-3-ultra-550b-a55b",
+            temperature=0.4,
+            top_p=0.9,
+            max_tokens=512,
+            extra={"extra_body": {"chat_template_kwargs": {"enable_thinking": False}}},
+            system_instruction="நீங்கள் தொலைபேசி வழியாகப் பேசும் உதவியாளர். இயல்பான, சுருக்கமான தமிழில் பதிலளிக்கவும். அழைப்பாளர் ஆங்கிலத்தில் பேசினால் ஆங்கிலத்தில் பதிலளிக்கவும். உங்கள் பதில்கள் குரலாக ஒலிக்கும்; எமோஜி, பட்டியல், மார்க்டவுன் அல்லது பேச முடியாத வடிவமைப்பைப் பயன்படுத்த வேண்டாம்.",
         ),
     )
 
@@ -114,7 +128,10 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
         logger.info("Client connected")
         # Kick off the conversation.
         context.add_message(
-            {"role": "developer", "content": "Please introduce yourself to the user."}
+            {
+                "role": "developer",
+                "content": "அழைப்பைத் தமிழில் சுருக்கமாக வரவேற்று, எவ்வாறு உதவலாம் என்று கேளுங்கள்.",
+            }
         )
         await worker.queue_frames([LLMRunFrame()])
 
